@@ -5,7 +5,8 @@
     "install:cli": "pwsh -File src/scripts/run-install.ps1 cli",
     "install:all": "pwsh -File src/scripts/run-install.ps1 all",
     "installs": "pwsh -File src/scripts/run-install.ps1 all",
-    "config": "pwsh -File src/scripts/run-config.ps1"
+    "config": "pwsh -File src/scripts/run-config.ps1",
+    "test:unit": "pwsh -NoProfile -Command \"Invoke-Pester -Path tests -CI\""
   },
   "devDependencies": {
     "markdownlint-cli": "^0.50.0",

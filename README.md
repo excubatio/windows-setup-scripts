@@ -35,6 +35,22 @@ CI runs four jobs on `windows-latest`:
 Each validation script confirms the expected binaries/packages and config outcomes
 for that run mode.
 
+## Unit tests (`tests/`)
+
+Pester 5 unit tests under `tests/lib/*.Tests.ps1` cover the regression-prone
+lib modules (`Dotfiles-Install.ps1`, `Winget-Packages.ps1`, `Path.ps1`) without
+touching system state: destinations live in a temp sandbox (`DOTFILES_HOME`
+override), `winget` / `Start-Sleep` / `Update-SessionPath` are Pester mocks,
+and Windows-only Machine/User environment scope cases are skipped off-Windows
+(run fully by the `unit-tests` job on `windows-latest` in
+`test-runner.yaml`).
+
+Run locally (`pwsh` + Pester 5.7.1 required):
+
+```powershell
+npm run test:unit
+```
+
 ## Package manager preference
 
 Each app uses one install path:
