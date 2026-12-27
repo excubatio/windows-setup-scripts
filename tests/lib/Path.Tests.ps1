@@ -55,18 +55,31 @@ Describe 'Expand-PathEnvRefs' {
     }
 
     It 'expands a Machine-scope variable' -Skip:(-not $IsWindows) {
-        $machine = [Environment]::GetEnvironmentVariable('ProgramFiles', 'Machine')
-        $machine | Should -Not -BeNullOrEmpty
-        Expand-PathEnvRefs -Entry '%ProgramFiles%\Nvim' | Should -Be (Join-Path $machine 'Nvim')
+        $probe = 'PESTER_PATH_MACHINE_TEST'
+        $original = [Environment]::GetEnvironmentVariable($probe, 'Machine')
+        [Environment]::SetEnvironmentVariable($probe, 'machine-value', 'Machine')
+        try {
+            if ([Environment]::GetEnvironmentVariable($probe, 'Machine')) {
+                Expand-PathEnvRefs -Entry "%$probe%\bin" | Should -Be 'machine-value\bin'
+            }
+            else {
+                Set-ItResult -Skipped -Because 'the host cannot write Machine-scope variables'
+            }
+        }
+        finally {
+            [Environment]::SetEnvironmentVariable($probe, $original, 'Machine')
+        }
     }
 
     It 'expands a User-scope variable when Machine has none' -Skip:(-not $IsWindows) {
-        [Environment]::SetEnvironmentVariable('PESTER_PATH_TEST_VAR', 'user-value', 'User')
+        $probe = 'PESTER_PATH_USER_TEST'
+        $original = [Environment]::GetEnvironmentVariable($probe, 'User')
+        [Environment]::SetEnvironmentVariable($probe, 'user-value', 'User')
         try {
-            Expand-PathEnvRefs -Entry '%PESTER_PATH_TEST_VAR%\bin' | Should -Be 'user-value\bin'
+            Expand-PathEnvRefs -Entry "%$probe%\bin" | Should -Be 'user-value\bin'
         }
         finally {
-            [Environment]::SetEnvironmentVariable('PESTER_PATH_TEST_VAR', $null, 'User')
+            [Environment]::SetEnvironmentVariable($probe, $original, 'User')
         }
     }
 }
