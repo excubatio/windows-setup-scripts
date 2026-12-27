@@ -91,3 +91,20 @@ jobs:
       - name: Validate installs and config
         shell: pwsh
         run: ./scripts/validate.ps1
+
+  unit-tests:
+    name: 'Pester unit tests'
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Pester unit tests
+        shell: pwsh
+        run: |
+          Install-Module Pester -RequiredVersion 5.7.1 -Force `
+            -Scope CurrentUser -SkipPublisherCheck -AllowClobber
+          Invoke-Pester -Path tests -CI

@@ -18,6 +18,18 @@ shared `link config/git/gitconfig ~/.gitconfig`, whose per-machine values
 `git config --file` by `config/dev/gitconfig.ps1`. `run-config.ps1`
 and `master.ps1` ensure the clone exists (`Initialize-DotfilesClone`) before running config.
 
+## Unit tests
+
+Pester 5 unit tests live in `tests/lib/*.Tests.ps1` (lib modules only today;
+the four `windows-latest` e2e jobs in `test-runner.yaml` stay the integration
+layer, and the `unit-tests` job runs the suite on PRs). The suite is
+hermetic: sandboxed temp dirs via the `DOTFILES_HOME` override, Pester mocks
+for `winget` / `Start-Sleep` / `Update-SessionPath`, and
+`-Skip:(-not $IsWindows)` guards on Machine/User environment-scope cases.
+Run with `npm run test:unit` (needs `pwsh` + Pester 5.7.1). When adding a lib
+function with conditional behavior, add unit coverage here instead of relying
+on a 20-30 minute e2e cycle to catch regressions.
+
 ## Repository standards
 
 [excubatio/github-standards](https://github.com/excubatio/github-standards) is the
