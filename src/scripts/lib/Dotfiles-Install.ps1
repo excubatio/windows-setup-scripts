@@ -103,8 +103,10 @@ function Link-DotfileFile {
     }
 }
 
-# Prefer LocalAppData for tool configs; Roaming for a few GUI apps.
-$script:XdgConfigSkip = @('powershell')
+# Prefer LocalAppData for tool configs; Roaming for a few GUI apps. pip is
+# skipped: its Windows config file is %APPDATA%\pip\pip.ini (not pip.conf),
+# so the manifest links config/pip/pip.conf under the pip.ini name instead.
+$script:XdgConfigSkip = @('powershell', 'pip')
 
 $script:XdgConfigScope = @{
     alacritty = 'Roaming'
@@ -140,8 +142,21 @@ function Link-DotfilesXdgConfigDirs {
 
     Get-ChildItem -LiteralPath $configDir -Directory | ForEach-Object {
         $name = $_.Name
-        if ($script:XdgConfigSkip -contains $name) { return }
         $srcAbs = $_.FullName
+        if ($script:XdgConfigSkip -contains $name) {
+            # Skipped dirs no longer get whole-dir links. If an earlier run
+            # linked one anyway, remove that stale reparse point so per-file
+            # entries cannot write through the link into the clone; real
+            # (non-link) dirs are left untouched.
+            $staleTarget = Get-XdgConfigPath $name
+            $stale = Get-Item -LiteralPath $staleTarget -ErrorAction SilentlyContinue
+            if ($stale -and ($stale.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+                ($stale.Target -contains $srcAbs -or $stale.LinkTarget -eq $srcAbs)) {
+                Remove-Item -LiteralPath $staleTarget -Force
+                Write-Host "[INFO] Removed stale config link -> $staleTarget"
+            }
+            return
+        }
         $target = Get-XdgConfigPath $name
 
         if ((Test-Path -LiteralPath $target) -and -not ((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint)) {

@@ -12,6 +12,13 @@ function Assert-ConfigDotfiles {
     Test-PathExists 'dotfiles-tmux' (Join-Path $env:LOCALAPPDATA 'tmux')
     Test-PathExists 'dotfiles-zsh' (Join-Path $env:LOCALAPPDATA 'zsh')
     Test-PathExists 'dotfiles-powershell-profile' (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell/profile.ps1')
+
+    # 7-day package supply-chain cooldowns from dotfiles (issue #38): each
+    # tool's config must not just exist but carry its cooldown key.
+    Test-FileContains 'npmrc-cooldown' (Join-Path $HOME '.npmrc') 'min-release-age=7'
+    Test-FileContains 'cargo-cooldown' (Join-Path $HOME '.cargo/config.toml') 'global-min-publish-age'
+    Test-FileContains 'pip-cooldown' (Join-Path $env:APPDATA 'pip/pip.ini') 'uploaded-prior-to'
+    Test-FileContains 'uv-cooldown' (Join-Path $env:APPDATA 'uv/uv.toml') 'exclude-newer'
 }
 
 function Assert-ConfigHome {

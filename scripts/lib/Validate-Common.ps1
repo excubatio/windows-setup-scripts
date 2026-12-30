@@ -61,6 +61,19 @@ function Test-PathExists {
     }
 }
 
+function Test-FileContains {
+    param([string]$Name, [string]$Path, [string]$Pattern)
+    if (-not (Test-Path -LiteralPath $Path)) {
+        Write-Fail $Name "missing path: $Path"
+        return
+    }
+    if (Select-String -LiteralPath $Path -Pattern $Pattern -Quiet) {
+        Write-Pass $Name ("{0} in {1}" -f $Pattern, $Path)
+    } else {
+        Write-Fail $Name ("pattern '{0}' missing from {1}" -f $Pattern, $Path)
+    }
+}
+
 function Test-WingetId {
     param([string]$Name, [string]$Id)
     $out = winget list -e --id $Id --accept-source-agreements 2>$null | Out-String

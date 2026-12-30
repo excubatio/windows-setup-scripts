@@ -5,6 +5,15 @@
 # Link-DotfilesXdgConfigDirs.
 
 file home/.vimrc ~/.vimrc
+
+# Supply-chain cooldown configs from the clone (7-day release age): npm and
+# cargo read their config from $HOME; pip on Windows reads %APPDATA%\pip\pip.ini
+# rather than pip.conf, so the config/pip dir is skipped by the XDG whole-dir
+# linking and pip.ini is linked from the clone's pip.conf under its Windows
+# name. uv's %APPDATA%\uv\uv.toml flows through the whole-dir XDG link.
+link home/.npmrc ~/.npmrc
+link home/.cargo/config.toml ~/.cargo/config.toml
+link config/pip/pip.conf ~/AppData/Roaming/pip/pip.ini
 # Shared git config links into the clone; machine-local values (credential
 # helpers, hooks path) live in ~/.gitconfig.local, which the tracked config
 # includes last and which config/dev/gitconfig.ps1 manages with `git config
