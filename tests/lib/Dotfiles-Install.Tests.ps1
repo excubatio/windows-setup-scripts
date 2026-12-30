@@ -60,6 +60,51 @@ Describe 'Get-XdgConfigPath' {
     }
 }
 
+Describe 'Link-DotfilesXdgConfigDirs' {
+    # pip is skipped by the XDG whole-dir linking (its Windows config file is
+    # pip.ini, not pip.conf), so a link left by an earlier run must be removed
+    # instead of being written through into the clone (issue #38).
+    It 'removes a stale whole-dir link for the skipped pip dir, then links pip.ini by name' {
+        $pipDir = Join-Path $script:Clone 'config/pip'
+        New-Item -ItemType Directory -Force -Path $pipDir | Out-Null
+        Set-Content -LiteralPath (Join-Path $pipDir 'pip.conf') -Value 'uploaded-prior-to = P7D'
+
+        $appDataPip = Join-Path $env:APPDATA 'pip'
+        New-Item -ItemType SymbolicLink -Path $appDataPip -Target $pipDir -Force | Out-Null
+
+        Link-DotfilesXdgConfigDirs
+
+        (Test-Path -LiteralPath $appDataPip) | Should -BeFalse
+        (Get-Item -LiteralPath $pipDir -Force).LinkType | Should -BeNullOrEmpty
+
+        # The manifest then links pip.ini under its Windows name.
+        Link-DotfileFile -RelSrc 'config/pip/pip.conf' -Dest (Join-Path $appDataPip 'pip.ini')
+        Get-Content -LiteralPath (Join-Path $appDataPip 'pip.ini') | Should -Be 'uploaded-prior-to = P7D'
+        Remove-Item -LiteralPath $appDataPip -Recurse -Force
+    }
+
+    It 'links non-skipped dirs as whole-dir links' {
+        $target = Join-Path $env:LOCALAPPDATA 'nvim'
+        if ((Test-Path -LiteralPath $target) -and -not ((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Remove-Item -LiteralPath $target -Recurse -Force
+        }
+        Link-DotfilesXdgConfigDirs
+        $linked = Get-Item -LiteralPath $target
+        ($linked.Attributes -band [IO.FileAttributes]::ReparsePoint) | Should -Not -Be 0
+    }
+
+    It 'leaves a real (non-link) skipped dir untouched' {
+        $appDataPip = Join-Path $env:APPDATA 'pip'
+        New-Item -ItemType Directory -Force -Path $appDataPip | Out-Null
+        Set-Content -LiteralPath (Join-Path $appDataPip 'pip.conf') -Value 'pre-existing'
+
+        Link-DotfilesXdgConfigDirs
+
+        (Get-Content -LiteralPath (Join-Path $appDataPip 'pip.conf')) | Should -Be 'pre-existing'
+        Remove-Item -LiteralPath $appDataPip -Recurse -Force
+    }
+}
+
 Describe 'Copy-DotfileFile' {
     It 'copies a clone file to a missing destination' {
         $dest = Join-Path $script:Sandbox 'out/init.lua'
