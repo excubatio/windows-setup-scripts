@@ -4,6 +4,7 @@
 function Assert-Preflight {
     Write-Section 'Preflight'
     Test-VersionCmd 'git' { git --version }
+    Test-VersionCmd 'git-lfs' { git lfs version }
     Test-VersionCmd 'curl' { curl --version }
 }
 
